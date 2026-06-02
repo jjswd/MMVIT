@@ -126,7 +126,7 @@ class CoAttention(nn.Module):
         self.out_proj = nn.Linear(dim, dim)
         self.dropout = nn.Dropout(dropout)
 
-    def forward(self, query: torch.Tensor, key: torch.Tensor, value: torch.Tensor, self_mask: torch.Tensor = None) -> torch.Tensor:
+    def forward(self, query: torch.Tensor, key: torch.Tensor, value: torch.Tensor) -> torch.Tensor:
         """
         前向传播
 
@@ -151,8 +151,8 @@ class CoAttention(nn.Module):
         attn = (q @ k.transpose(-2, -1)) * self.scale
 
         # 应用掩码（排除自身模态）
-        if self_mask is not None:
-            attn = attn.masked_fill(self_mask.unsqueeze(1), float('-inf'))
+        self_mask = torch.eye(N, device=query.device)
+        attn = attn.masked_fill(self_mask.unsqueeze(0), float('-inf'))
 
         attn = F.softmax(attn, dim=-1)
         attn = self.dropout(attn)
@@ -230,12 +230,13 @@ class ShiftMergeAttention(nn.Module):
         # 堆叠所有模态的结果
         r = torch.stack([r1, r2, r3, r4], dim=3)
 
-        # 应用可学习的混合权重
-        weights = F.softmax(self.mix_weights, dim=-1)
-        r = (r * weights.view(1, 1, 1, S, 4)).sum(dim=-1) # 修改这里有问题
-
-        # 残差连接
-        return x + r
+        # # 应用可学习的混合权重
+        # weights = F.softmax(self.mix_weights, dim=-1)
+        # r = (r * weights.view(1, 1, 1, S, 4)).sum(dim=-1) # 修改这里有问题
+        #
+        # # 残差连接
+        # return x + r
+        return r
 
 
 class CrossModalTransformerBlock(nn.Module):
