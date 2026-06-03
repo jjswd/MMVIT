@@ -235,7 +235,8 @@ class MultiHeadAttention(nn.Module):
     Args:
         dim: 输入特征的嵌入维度
         num_heads: 多头注意力的头数
-        dropout: dropout概率
+        proj_dropout: output投影层dropout概率
+        attn_dropout: 注意力dropout
 
     Input shape:
         (B, M, D) - [batch, token数量, 嵌入维度]
@@ -243,7 +244,7 @@ class MultiHeadAttention(nn.Module):
     Output shape:
         (B, M, D) - 与输入形状相同
     """
-    def __init__(self, dim: int, num_heads: int = 12, dropout: float = 0.1):
+    def __init__(self, dim: int, num_heads: int = 12, proj_dropout: float = 0.1, attn_dropout: float = 0.1):
         super().__init__()
         self.num_heads = num_heads
         self.head_dim = dim // num_heads
@@ -251,7 +252,8 @@ class MultiHeadAttention(nn.Module):
 
         self.qkv = nn.Linear(dim, dim * 3)
         self.proj = nn.Linear(dim, dim)
-        self.dropout = nn.Dropout(dropout)
+        self.proj_dropout = nn.Dropout(proj_dropout)
+        self.attn_dropout = nn.Dropout(attn_dropout)
 
     def forward(self, x: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
         """
@@ -275,9 +277,9 @@ class MultiHeadAttention(nn.Module):
         if mask is not None:
             attn = attn.masked_fill(mask.unsqueeze(0), float('-inf'))
         attn = F.softmax(attn, dim=-1)
-        attn = self.dropout(attn)
+        attn = self.attn_dropout(attn)
 
         x = (attn @ v).transpose(1, 2).reshape(-1, TN, D)
         x = self.proj(x)
-
+        x = self.proj_dropout(x)
         return x
