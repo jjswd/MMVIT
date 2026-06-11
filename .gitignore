@@ -1,8 +1,10 @@
 /docs
 CLAUDE.md
 .claude
+
 # IDE
 .idea
+
 # python文件
 __pycache__/
 *.py[cod]
@@ -14,6 +16,7 @@ develop-eggs/
 dist/
 *.egg-info/
 .eggs/
+
 # 虚拟环境
 venv/
 env/
@@ -21,7 +24,11 @@ env/
 ENV/
 
 test.py
-model.txt
-
 /pretrain
 *.safetensors
+
+data/pytorch-coviar-master
+data/datasets/UCF-101
+data/datasets/UCF101.rar
+data/datasets/UCF-101_encoded
+data/datasets/UCF101TrainTestSplits-RecognitionTask.zip

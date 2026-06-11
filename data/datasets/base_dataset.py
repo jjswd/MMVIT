@@ -65,7 +65,7 @@ class BaseDataset(Dataset):
 
         # 初始化特征提取器
         self.video_decoder = CompressedVideoDecoder(target_size=target_size)
-        self.audio_extractor = AudioFeatureExtractor(num_segments=num_frames)
+        self.audio_extractor = AudioFeatureExtractor(num_segments=num_frames) # 修改: 传参修改
 
         # 数据列表和类别映射
         self.samples = []  # 存储所有样本信息
@@ -126,7 +126,7 @@ class BaseDataset(Dataset):
         i_frames = self._process_frames(video_data["i_frames"])
         motion_vectors = self._process_motion_vectors(video_data["motion_vectors"])
         residuals = self._process_residuals(video_data["residuals"])
-        audio = self._process_audio(video_data["audio"])
+        audio = self._process_audio(video_data["audio"], video_data["audio_sample_rate"])
 
         # 应用数据增强
         if self.transform is not None:
@@ -187,20 +187,20 @@ class BaseDataset(Dataset):
         residuals = np.transpose(residuals, (0, 3, 1, 2))
         return residuals.astype(np.float32) / 255.0
 
-    def _process_audio(self, audio: Optional[np.ndarray]) -> np.ndarray:
+    def _process_audio(self, audio: Optional[np.ndarray], sample_rate) -> np.ndarray:
         """处理音频特征
 
         Args:
             audio: 音频波形数据
-
+            sample_rate: 音频采样率
         Returns:
             (T, 128) VGGish音频特征
         """
         if audio is None:
             return np.zeros((self.num_frames, 128), dtype=np.float32)
         # 提取VGGish特征
-        features = self.audio_extractor.extract(audio)
+        features = self.audio_extractor.extract(audio, sample_rate)
         # 确保形状正确
-        if features.shape[0] != self.num_frames:
-            features = np.resize(features, (self.num_frames, 128))
+        if features.shape[0] != self.num_frames or features.shape[1] != 128:
+            return np.zeros((self.num_frames, 128), dtype=np.float32)
         return features.astype(np.float32)

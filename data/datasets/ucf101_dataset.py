@@ -28,8 +28,7 @@ class UCF101Dataset(BaseDataset):
         )
 
     def _load_metadata(self):
-        action_classes = sorted(os.listdir(self.root_dir))
-        self.class_to_idx = {cls: idx for idx, cls in enumerate(action_classes)}
+        self._load_class_to_idx()
 
         split_file = self._get_split_file()
         if split_file and os.path.exists(split_file):
@@ -69,6 +68,17 @@ class UCF101Dataset(BaseDataset):
             return str(parent_dir / "ucf101TrainTestlist" / filename)
         return None
 
+    def _load_class_to_idx(self):
+        parent_dir = self.root_dir.parent
+        class_file = parent_dir / "ucf101TrainTestlist" / "classInd.txt"
+        with open(class_file, 'r', encoding="utf-8") as f:
+            for data in f:
+                data = data.strip()
+                if not data:
+                    continue
+                idx, class_name = data.split()
+                self.class_to_idx[class_name] = int(idx)
+
     def _scan_directory(self):
         for class_name in sorted(os.listdir(self.root_dir)):
             class_dir = self.root_dir / class_name
@@ -102,3 +112,17 @@ def get_ucf101_dataloaders(
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=True)
 
     return train_loader, val_loader, val_loader
+
+if __name__ == '__main__':
+    root_dir = Path("D:/pytorch_practice/MMVIT/data/datasets/UCF-101")
+    parent_dir = root_dir.parent
+    class_file = parent_dir / "ucf101TrainTestlist" / "classInd.txt"
+    class_to_idx = {}
+    with open(class_file, 'r', encoding="utf-8") as f:
+        for data in f:
+            data = data.strip()
+            if not data:
+                continue
+            idx, class_name = data.split(' ')
+            class_to_idx[class_name] = int(idx)
+    print(len(class_to_idx))
